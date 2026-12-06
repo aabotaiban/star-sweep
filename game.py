@@ -318,8 +318,15 @@ class App:
             c.create_line(tx, ty, b.x, b.y, fill="#ff2a6d", width=6, capstyle="round", tags="dyn")
             c.create_line(tx + b.dx, ty + b.dy, b.x - b.dx, b.y - b.dy, fill="#ffd6e4", width=2, capstyle="round", tags="dyn")
         for p in g.particles:
-            s = 2.5 * max(0.3, p.life)
+            # Velocity-aligned sparks, with a bright core that shrinks as they cool.
+            life = max(0.0, min(1.0, p.life / .8))
+            s = 1.0 + 2.2 * life
+            trail = .045 * life
+            c.create_line(p.x - p.vx * trail, p.y - p.vy * trail, p.x, p.y,
+                          fill=p.color, width=max(1, int(2 * life)), capstyle="round", tags="dyn")
             c.create_oval(p.x - s, p.y - s, p.x + s, p.y + s, fill=p.color, outline="", tags="dyn")
+            if life > .55:
+                c.create_oval(p.x - 1, p.y - 1, p.x + 1, p.y + 1, fill="#fff6dc", outline="", tags="dyn")
         self._draw_ship()
         for pop in g.popups:
             c.create_text(pop.x, pop.y, text=pop.text, fill=pop.color, font=(FONT, 12, "bold"), tags="dyn")
@@ -420,11 +427,16 @@ class App:
 
     def _draw_hud(self) -> None:
         c, g = self.canvas, self.game
-        c.create_text(12, 12, anchor="nw", text=f"{g.score}", fill="white", font=(FONT, 20, "bold"), tags="dyn")
-        c.create_text(12, 44, anchor="nw", text=f"Best {g.high_score}   Level {g.level}", fill="#9fb0ff", font=(FONT, 10), tags="dyn")
+        c.create_rectangle(5, 5, 190, 79, fill="#101a33", outline="#304a70", tags="dyn")
+        c.create_line(5, 5, 62, 5, fill="#5ad1ff", width=2, tags="dyn")
+        c.create_text(13, 8, anchor="nw", text="SCORE", fill="#7cf7ff", font=(FONT, 8, "bold"), tags="dyn")
+        c.create_text(12, 20, anchor="nw", text=f"{g.score}", fill="white", font=(FONT, 20, "bold"), tags="dyn")
+        c.create_text(12, 49, anchor="nw", text=f"Best {g.high_score}   Level {g.level}", fill="#9fb0ff", font=(FONT, 10), tags="dyn")
         if g.multiplier > 1:
             c.create_text(12, 62, anchor="nw", text=f"x{g.multiplier} combo", fill="#ffe066", font=(FONT, 11, "bold"), tags="dyn")
-        c.create_text(W - 12, 14, anchor="ne", text="♥" * g.lives, fill="#ff7aa8", font=(FONT, 16), tags="dyn")
+        c.create_rectangle(W - 156, 5, W - 5, 41, fill="#101a33", outline="#304a70", tags="dyn")
+        c.create_text(W - 145, 9, anchor="nw", text="HULL", fill="#9fb0ff", font=(FONT, 8, "bold"), tags="dyn")
+        c.create_text(W - 12, 16, anchor="ne", text="♥" * g.lives, fill="#ff7aa8", font=(FONT, 16), tags="dyn")
         bar_y = 44
         for left, total, color, label in ((g.shield, 6.0, "#7cf7ff", "shield"), (g.slow, 5.0, "#c49bff", "slow-mo")):
             if left > 0:
@@ -433,12 +445,14 @@ class App:
                 c.create_rectangle(W - 108, bar_y + 2, W - 108 + 96 * left / total, bar_y + 10, fill=color, outline="", tags="dyn")
                 bar_y += 16
         # Laser heat gauge, bottom left.
-        if g.heat > 0 or g.overheated:
-            color = "#ff4a4a" if g.overheated else ("#ff9f43" if g.heat > 0.7 else "#ff2a6d")
-            label = "OVERHEAT" if g.overheated else "laser"
-            c.create_text(12, H - 26, anchor="sw", text=label, fill=color, font=(FONT, 9, "bold" if g.overheated else "normal"), tags="dyn")
-            c.create_rectangle(12, H - 22, 112, H - 14, outline=color, tags="dyn")
-            c.create_rectangle(12, H - 22, 12 + 100 * g.heat, H - 14, fill=color, outline="", tags="dyn")
+        color = "#ff4a4a" if g.overheated else ("#ff9f43" if g.heat > 0.7 else "#5ad1ff")
+        label = "OVERHEAT" if g.overheated else "LASER HEAT"
+        c.create_rectangle(5, H - 42, 156, H - 5, fill="#101a33", outline="#304a70", tags="dyn")
+        c.create_text(12, H - 26, anchor="sw", text=label, fill=color, font=(FONT, 9, "bold"), tags="dyn")
+        c.create_text(148, H - 26, anchor="se", text=f"{int(g.heat * 100)}%", fill=color, font=(FONT, 9), tags="dyn")
+        c.create_rectangle(12, H - 22, 148, H - 14, fill="#202c48", outline=color, tags="dyn")
+        if g.heat > 0:
+            c.create_rectangle(12, H - 22, 12 + 136 * min(1.0, g.heat), H - 14, fill=color, outline="", tags="dyn")
         if self.sounds.muted and not (self.demo or self.frame_limit):
             c.create_text(W - 12, H - 10, anchor="se", text="muted (M)", fill="#4a5a9a", font=(FONT, 9), tags="dyn")
         if self.demo:
