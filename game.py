@@ -129,6 +129,11 @@ class App:
     # --- background starfield: three layers drifting at different speeds ---
     def _make_background(self) -> None:
         rng = random.Random(7)
+        # Static deep-space nebula contours; no gameplay state or random stream changes.
+        for cx, cy, rx, ry, color in ((W * .18, H * .28, 150, 210, "#10152e"), (W * .78, H * .72, 180, 230, "#13152d")):
+            for scale in (1.0, .82, .64):
+                self.canvas.create_oval(cx-rx*scale, cy-ry*scale, cx+rx*scale, cy+ry*scale,
+                                        outline=color, width=2)
         self.bg: list[tuple[int, float]] = []
         for speed, size, color, count in ((12, 1, "#2a3566", 60), (28, 1.5, "#4a5a9a", 35), (55, 2, "#9fb0ff", 18)):
             for _ in range(count):
@@ -309,6 +314,7 @@ class App:
             self._draw_thing(t)
         for b in g.lasers:
             tx, ty = b.x - b.dx * LASER_LEN, b.y - b.dy * LASER_LEN
+            c.create_line(tx, ty, b.x, b.y, fill="#54203e", width=10, capstyle="round", tags="dyn")
             c.create_line(tx, ty, b.x, b.y, fill="#ff2a6d", width=6, capstyle="round", tags="dyn")
             c.create_line(tx + b.dx, ty + b.dy, b.x - b.dx, b.y - b.dy, fill="#ffd6e4", width=2, capstyle="round", tags="dyn")
         for p in g.particles:
@@ -389,6 +395,7 @@ class App:
             boost = {1: 2.2, -1: 0.4}.get(thrust, 1.0)  # long flame forward, short in reverse
             flame = (5 + 5 * abs(math.sin(t * 30 + side))) * boost
             c.create_polygon(pts((side - 4, 11), (side + 4, 11), (side, 11 + flame)), fill="#ff9f43", outline="", tags="dyn")
+            c.create_polygon(pts((side - 2, 11), (side + 2, 11), (side, 11 + flame * .72)), fill="#fff1a8", outline="", tags="dyn")
             c.create_polygon(pts((side - 4, 5), (side + 4, 5), (side + 4, 12), (side - 4, 12)), fill="#7d8aa3", outline=trim, tags="dyn")
 
         # Swept fins with lit wingtips.
@@ -399,12 +406,15 @@ class App:
         # Saucer hull with a pointed prow.
         c.create_polygon(pts((-6, -9), (0, -23), (6, -9)), fill=hull, outline=trim, tags="dyn")
         c.create_polygon(ellipse(-2, 18, 11), fill=hull, outline=trim, width=2, tags="dyn")
-        c.create_polygon(ellipse(-2, 12, 7), fill="", outline="#93a4bf", tags="dyn")
+        c.create_polygon(ellipse(1, 15, 7), fill="#8295b1", outline="", tags="dyn")
+        c.create_polygon(ellipse(-4, 12, 6), fill="#dce8f6", outline="#93a4bf", tags="dyn")
         # Ring of hull lights and the glowing bridge dome.
         for i in range(6):
             a = t * 2 + i * math.tau / 6
             dot(15 * math.cos(a), -2 + 8 * math.sin(a), 1.2, glow)
+        dot(0, -3, 7, "#244e70")
         dot(0, -3, 5, glow, trim)
+        dot(-1, -5, 1.5, "#ffffff")
         if shield > 0 and (shield > 1.5 or int(shield * 8) % 2 == 0):
             c.create_oval(x - 34, y - 34, x + 34, y + 34, outline="#7cf7ff", width=2, tags="dyn")
 
